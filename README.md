@@ -8,7 +8,7 @@ data source is free.
 Named for [Argus Panoptes](https://en.wikipedia.org/wiki/Argus_Panoptes), the
 hundred-eyed watchman of Greek myth.
 
-![version](https://img.shields.io/badge/version-0.11-blue)
+![version](https://img.shields.io/badge/version-0.12-blue)
 ![status](https://img.shields.io/badge/status-beta-orange)
 
 ## What it shows
@@ -71,7 +71,16 @@ hundred-eyed watchman of Greek myth.
   NASA's Harmonized Landsat Sentinel-2 (HLS), pick any pass from the last
   45 days (cloud % and partial coverage shown). Tiles from
   [NASA GIBS](https://earthdata.nasa.gov/gibs); no key needed. Useful for
-  before/after around fires and hazard-reduction burns.
+  before/after around fires and hazard-reduction burns. **Compare ⇆**
+  swipes the chosen pass against any other pass, or against the undated
+  Esri reference imagery, with a draggable divider.
+- **Emergency squawks** — aircraft squawking 7500 / 7600 / 7700 (or
+  reporting an ADS-B emergency status) get a pulsing red halo, a feed
+  event and a notification. `lifeguard` (routine medevac priority) is
+  shown in the popup but never alerts.
+- **My files** — drop a GeoJSON, GPX or KML file on the map (or use
+  "+ add file") to overlay it. Parsed in the browser and kept in
+  localStorage; nothing is uploaded.
 - **Basemaps** — dark (CARTO), street (OSM), or satellite (Esri imagery).
 - **Entity tracking** — pin an aircraft, bus, or incident from its popup:
   highlight ring, longer trail, camera follow, and feed alerts when it
@@ -108,6 +117,8 @@ environment; the defaults are already applied.
 | `RATELIMIT_SITREP_PER_MIN` | `6` | Per-IP SITREP requests per minute. |
 | `RATELIMIT_GEOCODE_PER_MIN` | `20` | Per-IP address searches per minute. |
 | `TRUSTED_PROXY_PEERS` | `127.0.0.1,::1` | Peers whose `CF-Connecting-IP` / `X-Forwarded-For` header is believed. |
+| `COP_ALLOWED_HOSTS` | unset | Optional Host allowlist (comma-separated names, no ports) against DNS rebinding. Unset accepts any Host. |
+| `COP_ALLOWED_ORIGINS` | unset | Other browser origins (`host[:port]`) allowed to call the API. The page's own origin always may. |
 
 Set any rate limit to `0` to disable it.
 
@@ -115,6 +126,12 @@ Set any rate limit to `0` to disable it.
 they reset on restart and do nothing about a distributed source. And they are
 **not billing caps**: for hard spend protection set a budget with the provider
 (TomTom developer dashboard).
+
+**Only a fixed list of static files is served** (`STATIC_FILES` in
+`serve.py`: the page, the vector style, the manifest and icons). The app
+directory also holds `.env` and the source, and the stdlib file handler
+would otherwise hand those to anyone who asked. Requests made by *other*
+websites through a visitor's browser are refused (403).
 
 `TRUSTED_PROXY_PEERS` matters behind a tunnel. A Cloudflare tunnel connects
 from loopback, so without it every tunnelled request shares one rate-limit

@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Argus — Canberra common operating picture</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1b26">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <!-- 5.x needed: the 2026 OpenFreeMap planet tiles use MVT fields 4.x can't parse -->
 <link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
@@ -64,18 +68,22 @@
   #tb-coords { color: var(--dim); white-space: nowrap; cursor: copy;
     min-width: 235px; text-align: right; }
   #tb-coords.flash { color: var(--green); }
-  @media (max-width: 700px) { #timebar { left: 12px; bottom: 168px; }
+  @media (max-width: 700px) { #timebar { left: 12px;
+      bottom: calc(194px + env(safe-area-inset-bottom)); }
     #tb-coords { display: none; } }
   /* keep scale bar + attribution clear of the timebar */
   .maplibregl-ctrl-bottom-right { bottom: 44px; }
-  @media (max-width: 700px) { .maplibregl-ctrl-bottom-right { bottom: 205px; } }
+  @media (max-width: 700px) { .maplibregl-ctrl-bottom-right {
+    bottom: calc(232px + env(safe-area-inset-bottom)); } }
 
   #panel { position: absolute; z-index: 5; top: 12px; left: 12px; width: var(--panel-w);
     max-height: calc(100vh - 24px); overflow-y: auto;
     background: var(--panel); border: 1px solid var(--dim); border-radius: 8px;
     padding: 14px 18px; font-size: 14px; backdrop-filter: blur(4px); }
   #panel h1 { margin: 0 0 2px; font-size: 17px; color: var(--cyan);
-    letter-spacing: 1px; }
+    letter-spacing: 0.28em; display: flex; align-items: center; gap: 8px; }
+  #panel h1 .logo { width: 22px; height: 22px; flex: none; }
+  #clock { float: right; color: var(--dim); }
   #panel .sub { color: var(--dim); margin-bottom: 10px; }
   #panel .sub .beta { color: var(--amber); border: 1px solid var(--amber);
     border-radius: 3px; padding: 0 4px; margin-left: 4px; font-size: 10px;
@@ -278,14 +286,86 @@
   #sheet-handle { display: none; }
   @media (max-width: 700px) {
     #panel { top: auto; left: 8px; right: 8px; bottom: 0; width: auto;
-      max-height: 158px; overflow: hidden;
+      box-sizing: border-box; overflow: hidden;
+      max-height: calc(186px + env(safe-area-inset-bottom));
       border-radius: 12px 12px 0 0; border-bottom: none;
-      transition: max-height .25s ease; padding-top: 5px; }
-    #panel.expanded { max-height: 78vh; overflow-y: auto; }
-    #sheet-handle { display: block; width: 44px; height: 4px;
-      margin: 0 auto 8px; border-radius: 2px; background: var(--dim);
-      cursor: pointer; }
+      transition: max-height .25s ease; padding-top: 0;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #panel.expanded { max-height: 78vh; max-height: 78dvh; overflow-y: auto; }
+    /* a thumb-sized strip; the visible bar stays thin */
+    #sheet-handle { display: block; position: relative; height: 26px;
+      margin: 0 -18px; cursor: pointer; touch-action: none; }
+    #sheet-handle::after { content: ''; position: absolute; left: 50%;
+      top: 10px; width: 44px; height: 4px; margin-left: -22px;
+      border-radius: 2px; background: var(--dim); }
+    /* the expanded sheet owns the screen: no timebar floating over it */
+    #panel.expanded ~ #timebar { display: none; }
+    .maplibregl-popup-close-button { font-size: 24px !important;
+      padding: 2px 10px !important; }
   }
+
+  /* --- house palette for the bits browsers and MapLibre style themselves --- */
+  input[type=checkbox], input[type=radio] { accent-color: var(--cyan); }
+  * { scrollbar-width: thin; scrollbar-color: #414868 transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #414868; border-radius: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  :focus-visible { outline: 1px solid var(--cyan); outline-offset: 1px; }
+  .lg-all, #panel-hide, #file-add { background: #1a1b2680;
+    border: 1px solid var(--dim); border-radius: 4px; color: var(--cyan);
+    font-family: monospace; font-size: 11px; cursor: pointer; }
+  .lg-all:hover, #panel-hide:hover, #file-add:hover { border-color: var(--cyan); }
+  #file-add { font-size: 12px; padding: 4px 8px; }
+  #panel select { background: #1a1b26; color: var(--fg);
+    border: 1px solid var(--dim); border-radius: 4px; font-family: monospace;
+    font-size: 12px; padding: 3px 4px; }
+  .maplibregl-ctrl-group { background: var(--panel) !important;
+    border: 1px solid var(--dim); box-shadow: none !important; }
+  .maplibregl-ctrl-group button + button { border-top: 1px solid #ffffff14; }
+  .maplibregl-ctrl-group button:not(:disabled):hover { background-color: #ffffff14; }
+  .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) brightness(0.8); }
+  .maplibregl-popup-content { border-radius: 8px; box-shadow: 0 6px 24px #000a;
+    line-height: 1.45; }
+  .maplibregl-popup-close-button { color: var(--dim); font-size: 17px;
+    padding: 0 7px; border-radius: 0 8px 0 6px; }
+  .maplibregl-popup-close-button:hover { color: var(--fg);
+    background: #ffffff14 !important; }
+  .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+    border-bottom-color: var(--panel) !important; }
+  .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+    border-right-color: var(--panel) !important; }
+  .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+    border-left-color: var(--panel) !important; }
+
+  #aclist .emg { color: var(--red); font-weight: bold; }
+
+  /* swipe compare: twin map clipped left of a draggable divider */
+  #cmp { position: absolute; inset: 0; pointer-events: none; }
+  #cmp-div { position: absolute; top: 0; bottom: 0; width: 2px; z-index: 4;
+    margin-left: -1px; background: var(--cyan); cursor: ew-resize;
+    touch-action: none; }
+  #cmp-div::before { content: ''; position: absolute; top: 0; bottom: 0;
+    left: -14px; right: -14px; }                 /* fat grab area */
+  #cmp-div .knob { position: absolute; top: 50%; left: 50%; width: 30px;
+    height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--cyan); color: var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; }
+  /* labels flank the knob: mid-screen, clear of the corner controls */
+  #cmp-div .cl { position: absolute; top: calc(50% - 11px); white-space: nowrap;
+    background: var(--panel); border: 1px solid var(--dim); border-radius: 4px;
+    padding: 2px 8px; font: 11px monospace; color: var(--fg);
+    pointer-events: none; }
+  #cmp-div .cl.l { right: 24px; } #cmp-div .cl.r { left: 24px; }
+
+  #filelist .uf { display: flex; justify-content: space-between; gap: 6px;
+    cursor: pointer; padding: 2px 4px; border-radius: 4px; font-size: 12px; }
+  #filelist .uf:hover { background: #414868; }
+  #filelist .uf-x { color: var(--dim); padding: 0 5px; }
+  #filelist .uf-x:hover { color: var(--red); }
+  body.dropping #map { outline: 2px dashed var(--cyan); outline-offset: -8px; }
 </style>
 </head>
 <body>
@@ -294,8 +374,8 @@
 <div id="panel">
   <div id="sheet-handle" title="tap to expand"></div>
   <button id="panel-hide" title="hide panel — map-only view">⟨</button>
-  <h1>ARGUS</h1>
-  <div class="sub">Canberra · all-source · v0.11<span class="beta">BETA</span></div>
+  <h1><svg class="logo" viewBox="0 0 512 512" fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round" aria-hidden="true"><path d="M40 256Q256 66 472 256Q256 446 40 256Z"/><circle cx="256" cy="256" r="78"/><circle cx="256" cy="256" r="26" fill="#e0af68" stroke="none"/></svg>ARGUS</h1>
+  <div class="sub">Canberra · all-source · v0.12<span class="beta">BETA</span><span id="clock" title="Canberra time · UTC"></span></div>
 
   <div class="row" id="stress" title="composite of incidents, fires, outages, warnings, weather — click for breakdown">
     <span class="k">stress index</span>
@@ -381,6 +461,10 @@
           <label><span class="sw line" style="background:#3b4261; width:14px"></span><input type="checkbox" id="tog-suburbs" checked> suburb boundaries</label>
           <label title="recent 30 m true-colour satellite passes (NASA HLS: Sentinel-2 + Landsat)"><span class="sw" style="background:linear-gradient(135deg,#4d6b3c,#8a7f5a)"></span><input type="checkbox" id="tog-imagery"> satellite pass <span id="imagery-note" style="color:var(--dim)"></span></label>
           <select id="img-date" title="pick a pass — cloud % is the cloudiest tile over the ACT" style="display:none; width:100%; margin:2px 0 4px"></select>
+          <div id="cmp-row" style="display:none; gap:6px; align-items:center; margin:2px 0 4px">
+            <label style="margin:0; white-space:nowrap" title="swipe this pass against another day, or against the reference imagery — drag the divider"><input type="checkbox" id="tog-cmp"> compare ⇆</label>
+            <select id="cmp-date" style="flex:1; min-width:0" disabled></select>
+          </div>
         </div>
       </div>
     </div>
@@ -398,6 +482,17 @@
       </div>
       <label><input type="checkbox" id="tog-notify"> desktop alerts <span id="notify-note" class="k"></span></label>
       <label><input type="checkbox" id="tog-sound"> alert sounds</label>
+    </div>
+  </div>
+  <hr>
+  <div class="sec" data-sec="files">
+    <div class="row sec-h"><span class="k">my files</span>
+      <span><span id="file-note" style="color:var(--dim)"></span> <span class="k sec-a">▾</span></span></div>
+    <div class="sec-b">
+      <div id="filelist"></div>
+      <button id="file-add" title="GeoJSON, GPX or KML — read in this browser, never uploaded">+ add file</button>
+      <span class="k" style="font-size:11px">or drop one on the map</span>
+      <input id="file-input" type="file" accept=".geojson,.json,.gpx,.kml" multiple hidden>
     </div>
   </div>
   <hr>
@@ -907,12 +1002,15 @@ function bearingDeg(lat1, lon1, lat2, lon2) {
   const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
   return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
 }
+let rbDrawn = false;
 document.getElementById('rb-btn').onclick = () => {
   const btn = document.getElementById('rb-btn');
   const src = map.getSource('rb');
   if (!src) return;
-  if (btn.dataset.armed || src._data.features.length) {   // second use clears
+  // rbDrawn: MapLibre 5 no longer exposes src._data, so track it ourselves
+  if (btn.dataset.armed || rbDrawn) {   // second use clears
     delete btn.dataset.armed;
+    rbDrawn = false;
     src.setData({ type: 'FeatureCollection', features: [] });
     btn.textContent = '⤢ range / bearing';
     return;
@@ -929,6 +1027,7 @@ document.getElementById('rb-btn').onclick = () => {
       const b = [e2.lngLat.lng, e2.lngLat.lat];
       const d = kmDist(a[1], a[0], b[1], b[0]);
       const brg = bearingDeg(a[1], a[0], b[1], b[0]);
+      rbDrawn = true;
       src.setData({ type: 'FeatureCollection', features: [
         { type: 'Feature', properties: {},
           geometry: { type: 'LineString', coordinates: [a, b] } },
@@ -1038,7 +1137,7 @@ function feedEvent(kind, src, i, note) {
   // fire warnings, major BOM warnings, stress level changes, tracked entities
   if (kind === 'loiter' || kind === 'corr' || kind === 'level' ||
       kind === 'trk' || zone || isTrackedFeed(src, i.id) ||
-      (i.detail || '').includes('Emergency Warning') ||
+      kind === 'sqk' || (i.detail || '').includes('Emergency Warning') ||
       (src === 'BOM' && i.detail === 'major') || src === 'layer watch')
     notify(`COP ${(FEED_KIND[kind] || ['?'])[0]}: ${i.title}`,
       (zone ? '⌂ ' + zone + ' · ' : '') + (note || i.detail || src));
@@ -1050,11 +1149,13 @@ function saveFeed() {
 const FEED_KIND = { new: ['NEW', 'var(--green)'], update: ['UPD', 'var(--amber)'],
   cleared: ['CLR', 'var(--dim)'], loiter: ['AIR', 'var(--red)'],
   corr: ['CORR', '#bb9af7'], level: ['LVL', 'var(--cyan)'],
-  geo: ['GEO', 'var(--amber)'], trk: ['TRK', 'var(--amber)'] };
+  geo: ['GEO', 'var(--amber)'], trk: ['TRK', 'var(--amber)'],
+  sqk: ['SQK', 'var(--red)'] };
 // display-only noise filter: significant mode hides the routine ambulance /
 // planned-burn churn; loiter + corr always show. Events are recorded either way.
 const feedFilter = { sig: localStorage.getItem('copFeedSig') === '1' };
 const feedRoutine = e => e.kind !== 'loiter' && e.kind !== 'corr' &&
+  e.kind !== 'sqk' &&
   (e.cat === 'medical' || e.cat === 'burn');
 function renderFeed() {
   const ago = t => { const m = Math.round((Date.now() - t) / 60000);
@@ -1278,6 +1379,35 @@ function kmDist(lat1, lon1, lat2, lon2) {
     Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
+// Emergency transponder codes and ADS-B emergency status. 'lifeguard' is a
+// routine medevac priority flag, not a distress call, so it shows in the
+// popup but never alerts.
+const SQUAWK = { '7500': 'unlawful interference', '7600': 'radio failure',
+  '7700': 'general emergency' };
+const ADSB_EMG = { general: 'general emergency', minfuel: 'minimum fuel',
+  nordo: 'radio failure', unlawful: 'unlawful interference',
+  downed: 'downed aircraft' };
+const emgOf = a => SQUAWK[a.squawk] || ADSB_EMG[a.emergency] || '';
+const sqkSeen = {};   // hex -> { why, t }: one alert per aircraft per reason
+function detectSquawk() {
+  const now = Date.now();
+  for (const a of state.planes) {
+    const why = emgOf(a);
+    if (!why) continue;
+    const prev = sqkSeen[a.hex];
+    sqkSeen[a.hex] = { why, t: now };
+    if (prev && prev.why === why) continue;
+    const alt = a.alt_baro === 'ground' ? 'on ground'
+      : `${(a.alt_baro || 0).toLocaleString()} ft`;
+    feedEvent('sqk', 'aircraft', { id: a.hex, cat: 'air',
+      title: `${(a.flight || a.hex).trim()} — ${why}`,
+      detail: `squawk ${a.squawk || '—'} · ${a.t || '?'} · ${alt}`,
+      lon: a.lon, lat: a.lat });
+  }
+  for (const hex of Object.keys(sqkSeen))     // forget after 10 min unseen,
+    if (now - sqkSeen[hex].t > 600e3) delete sqkSeen[hex];  // so a blip can't re-alert
+}
+
 function detectLoiter() {
   const now = Date.now() / 1000;
   const seen = new Set();
@@ -1373,7 +1503,8 @@ function computeStress() {
   }, 0), 15);
   const cut = Date.now() - 30 * 60e3;
   add('recent alerts', feedState.events.filter(e =>
-    e.t > cut && (e.kind === 'loiter' || e.kind === 'corr')).length * 5, 10);
+    e.t > cut && (e.kind === 'loiter' || e.kind === 'corr' ||
+      e.kind === 'sqk')).length * 5, 10);
   // anything live inside a watch zone matters more — it's near somewhere named
   if (zones.length) {
     const inz = f => zoneOf(f.geometry.coordinates[0], f.geometry.coordinates[1]);
@@ -1634,6 +1765,21 @@ map.on('load', () => {
       30, 1, 180, 0.3] }
   });
 
+  // emergency halo: red ring under the icon, pulsed by acEmergPulse
+  map.addLayer({
+    id: 'ac-emerg', type: 'circle', source: 'aircraft',
+    filter: ['!=', ['get', 'emg'], ''],
+    paint: { 'circle-radius': 18, 'circle-color': 'rgba(247,118,142,0.14)',
+      'circle-stroke-color': '#f7768e', 'circle-stroke-width': 2.5,
+      'circle-pitch-alignment': 'viewport' }
+  }, 'aircraft');
+  let emgBig = false;
+  setInterval(function acEmergPulse() {
+    if (document.hidden || !(state.acFeats || []).some(f => f.properties.emg)) return;
+    emgBig = !emgBig;
+    map.setPaintProperty('ac-emerg', 'circle-radius', emgBig ? 26 : 16);
+  }, 700);
+
   map.on('click', 'aircraft', e => {
     const p = e.features[0].properties;
     const slot = 'acx-' + p.hex + '-' + Date.now();
@@ -1642,6 +1788,8 @@ map.on('load', () => {
         <div id="${slot}" class="acx" style="color:var(--dim)">looking up…</div>
         type: ${p.type}<br>alt: ${p.alt} ft<br>
         speed: ${p.speed} kt<br>hex: ${p.hex}` +
+        (p.sq ? `<br>squawk: ${p.sq}` : '') +
+        (p.emg ? `<br><b style="color:var(--red)">⚠ ${p.emg}</b>` : '') +
         (p.src === 'local' ? '<br><span style="color:var(--green)">◉ own receiver</span>' : ''),
       'ac', p.hex, p.callsign);
     acEnrich(slot, p.hex, p.callsign === p.hex ? '' : p.callsign);
@@ -2185,20 +2333,23 @@ map.on('load', () => {
     map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
   }
 
-  fetchWatch();     setInterval(fetchWatch, 60000);
-  fetchAircraft();  setInterval(fetchAircraft, 12000);
-  fetchRadar();     setInterval(fetchRadar, 5 * 60000);
-  fetchWeather();   setInterval(fetchWeather, 10 * 60000);
-  fetchIncidents(); setInterval(fetchIncidents, 60000);
-  fetchFires();     setInterval(fetchFires, 10 * 60000);
-  fetchRfs();       setInterval(fetchRfs, 60000);
-  fetchPower();     setInterval(fetchPower, 120000);
-  fetchTransit();   setInterval(fetchTransit, 15000);
-  fetchNews();      setInterval(fetchNews, 10 * 60000);
-  fetchBom();       setInterval(fetchBom, 5 * 60000);
-  fetchAirq();      setInterval(fetchAirq, 15 * 60000);
-  fetchClosures();  setInterval(fetchClosures, 10 * 60000);
-  fetchQuakes();    setInterval(fetchQuakes, 10 * 60000);
+  // background tabs keep polling only while an alert could still reach
+  // someone (desktop alerts or sounds on); otherwise they go quiet and
+  // catch up the moment the tab is looked at again
+  poll(fetchWatch, 60000);
+  poll(fetchAircraft, 12000);
+  poll(fetchRadar, 5 * 60000);
+  poll(fetchWeather, 10 * 60000);
+  poll(fetchIncidents, 60000);
+  poll(fetchFires, 10 * 60000);
+  poll(fetchRfs, 60000);
+  poll(fetchPower, 120000);
+  poll(fetchTransit, 15000);
+  poll(fetchNews, 10 * 60000);
+  poll(fetchBom, 5 * 60000);
+  poll(fetchAirq, 15 * 60000);
+  poll(fetchClosures, 10 * 60000);
+  poll(fetchQuakes, 10 * 60000);
   renderFeed();     setInterval(renderFeed, 60000); // keep the ages fresh
   renderHealth();
   renderStress();   setInterval(renderStress, 60000); // decay 'recent alerts'
@@ -2353,7 +2504,7 @@ async function loadActivity() {
 // --- slider: event-feed tick marks --------------------------------------------
 // Significant feed events as clickable jump points. Feed history only exists
 // on this device (localStorage), so ticks cover what this browser has seen.
-const TICK_KINDS = { loiter: 'var(--red)', corr: '#bb9af7',
+const TICK_KINDS = { loiter: 'var(--red)', sqk: 'var(--red)', corr: '#bb9af7',
   level: 'var(--cyan)', geo: 'var(--amber)' };
 function renderTicks() {
   const box = document.getElementById('tb-ticks');
@@ -2482,6 +2633,34 @@ const sheetToggle = () =>
   document.getElementById('panel').classList.toggle('expanded');
 document.getElementById('sheet-handle').onclick = sheetToggle;
 document.querySelector('#panel h1').onclick = sheetToggle;
+{ // swipe up/down on the handle or title — a tap-only sheet feels broken
+  const panel = document.getElementById('panel');
+  let y0 = null;
+  for (const el of [document.getElementById('sheet-handle'),
+                    document.querySelector('#panel h1')]) {
+    el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; },
+      { passive: true });
+    el.addEventListener('touchend', e => {
+      if (y0 == null) return;
+      const dy = e.changedTouches[0].clientY - y0;
+      y0 = null;
+      if (Math.abs(dy) < 30) return;           // a tap: onclick handles it
+      e.preventDefault();                      // a swipe: don't also toggle
+      panel.classList.toggle('expanded', dy < 0);
+    });
+  }
+}
+{ // header clock: Canberra wall time (wherever the viewer is) + Zulu
+  const el = document.getElementById('clock');
+  const local = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney',
+    hour: '2-digit', minute: '2-digit', hour12: false });
+  const tick = () => {
+    const d = new Date();
+    el.textContent = `${local.format(d)} · ` +
+      `${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}Z`;
+  };
+  tick(); setInterval(tick, 10000);
+}
 
 // collapsible panel sections, closed set remembered across reloads
 const secClosed = new Set(JSON.parse(localStorage.getItem('copSecClosed') || '[]'));
@@ -2604,6 +2783,21 @@ function setStatus(ok, text) {
 map.on('pitch', acReproject);
 map.on('rotate', acReproject);
 
+const POLLS = [];
+function poll(fn, ms) {
+  const p = { fn, missed: false };
+  POLLS.push(p);
+  fn();
+  setInterval(() => {
+    if (document.hidden && !notifyOn && !soundOn) { p.missed = true; return; }
+    fn();
+  }, ms);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  for (const p of POLLS) if (p.missed) { p.missed = false; p.fn(); }
+});
+
 async function fetchAircraft() {
   const wasReplay = !!REPLAY;
   try {
@@ -2615,6 +2809,7 @@ async function fetchAircraft() {
     renderAircraft();
     if (wasReplay) return;  // historical positions: display only — no
                             // loiter/geofence alerts, trails, or health marks
+    detectSquawk();
     detectLoiter();
     geofence();
     renderTrails();
@@ -2690,6 +2885,7 @@ function renderAircraft() {
         callsign: (a.flight || a.hex).trim(),
         type: a.t || '?', alt, speed: Math.round(a.gs || 0),
         hex: a.hex, mil: String(mil), src: a.src || '',
+        sq: a.squawk || '', emg: emgOf(a),
         seen: a.seen ?? 0   // seconds since last message → staleness fade
       }
     };
@@ -2699,9 +2895,9 @@ function renderAircraft() {
 
   document.getElementById('aclist').innerHTML = state.acFeats
     .sort((x, y) => y.properties.alt - x.properties.alt)
-    .map(f => `<div class="ac ${f.properties.mil === 'true' ? 'mil' : ''}"
-      data-lon="${f.orig[0]}" data-lat="${f.orig[1]}">
-      <span>${f.properties.callsign}</span><span>${f.properties.type}</span>
+    .map(f => `<div class="ac ${f.properties.mil === 'true' ? 'mil' : ''} ${f.properties.emg ? 'emg' : ''}"
+      data-lon="${f.orig[0]}" data-lat="${f.orig[1]}"${f.properties.emg ? ` title="${f.properties.emg}"` : ''}>
+      <span>${f.properties.emg ? '⚠ ' : ''}${f.properties.callsign}</span><span>${f.properties.type}</span>
       <span>${f.properties.alt.toLocaleString()} ft</span></div>`).join('');
   document.querySelectorAll('#aclist .ac').forEach(el =>
     el.onclick = () => map.flyTo({ center: [+el.dataset.lon, +el.dataset.lat], zoom: 11 }));
@@ -3164,12 +3360,13 @@ requestAnimationFrame(smoothTick);
 // come straight from NASA GIBS. Sits just above the basemaps, under
 // everything else; dated, so replay leaves it alone.
 const IMG_SENSOR = { S30: 'Sentinel-2', L30: 'Landsat' };
+const gibsTiles = (prod, date) => [`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_${prod}_Nadir_BRDF_Adjusted_Reflectance/default/${date}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png`];
 function setImagery(val) {
   const [prod, date] = val.split('|');
   if (map.getLayer('imagery')) map.removeLayer('imagery');
   if (map.getSource('imagery')) map.removeSource('imagery');
   map.addSource('imagery', { type: 'raster', tileSize: 256, maxzoom: 12,
-    tiles: [`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_${prod}_Nadir_BRDF_Adjusted_Reflectance/default/${date}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png`],
+    tiles: gibsTiles(prod, date),
     attribution: 'imagery: NASA GIBS · HLS (Sentinel-2 / Landsat)' });
   map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery',
     layout: { visibility: document.getElementById('tog-imagery').checked ? 'visible' : 'none' } },
@@ -3195,9 +3392,19 @@ async function initImagery() {
     const pick = days.find(d => clear(d) && d.coverage >= 1) ||
       days.find(clear) || days[0];
     sel.value = `${pick.product}|${pick.date}`;
-    sel.onchange = () => setImagery(sel.value);
+    sel.onchange = () => { setImagery(sel.value); cmpLabels(); };
     note.textContent = '';
     setImagery(sel.value);
+    // compare target: the reference imagery, or any other pass. Default to
+    // the next-older clear full pass — "before" to the main pass's "after"
+    const csel = document.getElementById('cmp-date');
+    csel.innerHTML = '<option value="ref">reference imagery (Esri, undated)</option>' +
+      sel.innerHTML;
+    const older = days.slice(days.indexOf(pick) + 1);
+    const prev = older.find(d => clear(d) && d.coverage >= 1) || older.find(clear);
+    csel.value = prev ? `${prev.product}|${prev.date}` : 'ref';
+    csel.disabled = false;
+    document.getElementById('cmp-row').style.display = 'flex';
   } catch (e) {
     note.textContent = '(unavailable)';
     imageryStarted = false;
@@ -3206,10 +3413,306 @@ async function initImagery() {
 document.getElementById('tog-imagery').onchange = e => {
   const on = e.target.checked;
   document.getElementById('img-date').style.display = on ? '' : 'none';
+  document.getElementById('cmp-row').style.display =
+    on && !document.getElementById('cmp-date').disabled ? 'flex' : 'none';
+  if (!on) { document.getElementById('tog-cmp').checked = false; cmpOff(); }
   if (on && !imageryStarted) { imageryStarted = true; initImagery(); }
   if (map.getLayer('imagery'))
     map.setLayoutProperty('imagery', 'visibility', on ? 'visible' : 'none');
 };
+
+// --- swipe compare ---------------------------------------------------------
+// MapLibre can't clip one layer, so "before" is a second, non-interactive map
+// laid over the first, slaved to its camera and clipped to the left of a
+// draggable divider. It exists only while compare is on. Pins on the left
+// half sit under it — the comparison is about the ground, not the feeds.
+const CMP = { map: null, div: null, x: null, was3d: false };
+function cmpStyle(val) {
+  const src = map.getStyle().sources;
+  const sources = {}, layers = [{ id: 'bg', type: 'background',
+    paint: { 'background-color': '#1a1b26' } }];
+  if (val === 'ref') {
+    sources.ref = { type: 'raster', tileSize: 256, maxzoom: 19, tiles: src.esri.tiles };
+    layers.push({ id: 'ref', type: 'raster', source: 'ref' });
+  } else {
+    const [prod, date] = val.split('|');
+    // same dark base the main map falls back to, so a partial pass reads the same
+    sources.base = { type: 'raster', tileSize: 256, tiles: src.carto.tiles };
+    sources.b = { type: 'raster', tileSize: 256, maxzoom: 12, tiles: gibsTiles(prod, date) };
+    layers.push({ id: 'base', type: 'raster', source: 'base' },
+                { id: 'b', type: 'raster', source: 'b' });
+  }
+  return { version: 8, sources, layers };
+}
+const cmpName = v => v === 'ref' ? 'reference · Esri'
+  : `${v.split('|')[1]} · ${IMG_SENSOR[v.split('|')[0]] || v.split('|')[0]}`;
+function cmpLabels() {
+  if (!CMP.div) return;
+  CMP.div.querySelector('.l').textContent = '◀ ' + cmpName(document.getElementById('cmp-date').value);
+  CMP.div.querySelector('.r').textContent = cmpName(document.getElementById('img-date').value) + ' ▶';
+}
+function cmpPlace() {
+  if (!CMP.map) return;
+  const w = map.getContainer().clientWidth;
+  CMP.x = Math.max(24, Math.min(w - 24, CMP.x));
+  CMP.div.style.left = CMP.x + 'px';
+  CMP.map.getContainer().style.clipPath = `inset(0 ${w - CMP.x}px 0 0)`;
+}
+function cmpSync() {
+  if (CMP.map) CMP.map.jumpTo({ center: map.getCenter(), zoom: map.getZoom(),
+    bearing: map.getBearing(), pitch: map.getPitch() });
+}
+function cmpOn() {
+  if (CMP.map) return;
+  // terrain drapes the main map only; flatten so the two halves line up
+  CMP.was3d = !!map.getTerrain();
+  if (CMP.was3d) set3d(false);
+  const host = map.getContainer();
+  const box = document.createElement('div');
+  box.id = 'cmp';
+  // straight after the canvas: popups and controls (later siblings) stay on top
+  host.insertBefore(box, map.getCanvasContainer().nextSibling);
+  CMP.map = new maplibregl.Map({ container: box, interactive: false,
+    attributionControl: false, style: cmpStyle(document.getElementById('cmp-date').value),
+    center: map.getCenter(), zoom: map.getZoom(),
+    bearing: map.getBearing(), pitch: map.getPitch() });
+  const div = CMP.div = document.createElement('div');
+  div.id = 'cmp-div';
+  div.innerHTML = '<span class="cl l"></span><span class="cl r"></span><span class="knob">⇆</span>';
+  host.appendChild(div);
+  // start mid-way across the map the panel leaves visible
+  const w = host.clientWidth;
+  const panel = document.getElementById('panel').getBoundingClientRect();
+  const left = innerWidth > 700 && !document.body.classList.contains('nopanel')
+    ? panel.right : 0;
+  CMP.x = (left + w) / 2;
+  div.onpointerdown = e => {
+    div.setPointerCapture(e.pointerId);
+    div.onpointermove = m => {
+      CMP.x = m.clientX - host.getBoundingClientRect().left;
+      cmpPlace();
+    };
+    div.onpointerup = () => { div.onpointermove = null; };
+    e.preventDefault();
+  };
+  map.on('move', cmpSync);
+  map.on('resize', cmpPlace);
+  cmpLabels(); cmpPlace();
+}
+function cmpOff() {
+  if (!CMP.map) return;
+  map.off('move', cmpSync);
+  map.off('resize', cmpPlace);
+  CMP.map.remove(); CMP.map.getContainer().remove(); CMP.div.remove();
+  CMP.map = CMP.div = null;
+  if (CMP.was3d) set3d(true);
+}
+document.getElementById('tog-cmp').onchange = e => e.target.checked ? cmpOn() : cmpOff();
+document.getElementById('cmp-date').onchange = e => {
+  if (CMP.map) CMP.map.setStyle(cmpStyle(e.target.value));
+  cmpLabels();
+};
+
+// --- my files: GeoJSON / GPX / KML overlays ---------------------------------
+// Parsed and kept in this browser only (localStorage when small enough) —
+// nothing is uploaded. Drop a file on the map or use "+ add file".
+const FILES = (() => { try { return JSON.parse(localStorage.getItem('copFiles') || '[]'); }
+  catch (e) { return []; } })();
+const xtags = (el, n) => [...el.getElementsByTagNameNS('*', n)];
+const xtext = (el, n) => (xtags(el, n)[0]?.textContent || '').trim();
+const feat = (geometry, properties) => ({ type: 'Feature', properties, geometry });
+function gpxToFC(doc) {
+  const pt = e => [+e.getAttribute('lon'), +e.getAttribute('lat')];
+  const out = [];
+  for (const w of xtags(doc, 'wpt'))
+    out.push(feat({ type: 'Point', coordinates: pt(w) },
+      { name: xtext(w, 'name'), description: xtext(w, 'desc') }));
+  for (const t of xtags(doc, 'trk'))
+    for (const sg of xtags(t, 'trkseg')) {
+      const c = xtags(sg, 'trkpt').map(pt);
+      if (c.length > 1) out.push(feat({ type: 'LineString', coordinates: c },
+        { name: xtext(t, 'name') }));
+    }
+  for (const r of xtags(doc, 'rte')) {
+    const c = xtags(r, 'rtept').map(pt);
+    if (c.length > 1) out.push(feat({ type: 'LineString', coordinates: c },
+      { name: xtext(r, 'name') }));
+  }
+  return { type: 'FeatureCollection', features: out };
+}
+function kmlToFC(doc) {
+  const coords = el => xtext(el, 'coordinates').split(/\s+/).filter(Boolean)
+    .map(t => t.split(',').slice(0, 2).map(Number));
+  const out = [];
+  for (const pm of xtags(doc, 'Placemark')) {
+    const props = { name: xtext(pm, 'name'), description: xtext(pm, 'description') };
+    for (const g of xtags(pm, 'Point')) {
+      const c = coords(g)[0];
+      if (c) out.push(feat({ type: 'Point', coordinates: c }, props));
+    }
+    for (const g of xtags(pm, 'LineString')) {
+      const c = coords(g);
+      if (c.length > 1) out.push(feat({ type: 'LineString', coordinates: c }, props));
+    }
+    for (const g of xtags(pm, 'Polygon')) {
+      const rings = [...xtags(g, 'outerBoundaryIs'), ...xtags(g, 'innerBoundaryIs')]
+        .map(coords).filter(r => r.length > 3);
+      if (rings.length) out.push(feat({ type: 'Polygon', coordinates: rings }, props));
+    }
+  }
+  return { type: 'FeatureCollection', features: out };
+}
+function parseGeoFile(name, text) {
+  const ext = name.toLowerCase().split('.').pop();
+  if (ext === 'gpx' || ext === 'kml') {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('not valid XML');
+    return ext === 'gpx' ? gpxToFC(doc) : kmlToFC(doc);
+  }
+  const g = JSON.parse(text);
+  if (g.type === 'FeatureCollection' && Array.isArray(g.features)) return g;
+  if (g.type === 'Feature') return { type: 'FeatureCollection', features: [g] };
+  if (g.coordinates || g.geometries)
+    return { type: 'FeatureCollection', features: [feat(g, {})] };
+  throw new Error('not GeoJSON');
+}
+function fcBounds(fc) {
+  const b = new maplibregl.LngLatBounds();
+  const walk = c => typeof c[0] === 'number'
+    ? (Number.isFinite(c[0]) && Number.isFinite(c[1]) && b.extend([c[0], c[1]]))
+    : c.forEach(walk);
+  for (const f of fc.features) {
+    const g = f.geometry;
+    if (!g) continue;
+    (g.geometries || [g]).forEach(x => x.coordinates && walk(x.coordinates));
+  }
+  return b;
+}
+function renderFiles() {
+  const esc = t => String(t).replace(/[&<>"]/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const src = map.getSource('userfiles');
+  if (src) src.setData({ type: 'FeatureCollection',
+    features: FILES.flatMap(f => f.fc.features) });
+  document.getElementById('file-note').textContent =
+    FILES.length ? `(${FILES.length})` : '';
+  const box = document.getElementById('filelist');
+  box.innerHTML = FILES.map((f, i) => `<div class="uf" data-i="${i}">
+    <span>${esc(f.name)} <span class="k">· ${f.fc.features.length}</span></span>
+    <span class="uf-x" title="remove">×</span></div>`).join('');
+  box.querySelectorAll('.uf').forEach(el => el.onclick = e => {
+    const i = +el.dataset.i;
+    if (e.target.classList.contains('uf-x')) { FILES.splice(i, 1); saveFiles(); renderFiles(); return; }
+    const b = fcBounds(FILES[i].fc);
+    if (!b.isEmpty()) map.fitBounds(b, { padding: 80, maxZoom: 15 });
+  });
+}
+function saveFiles() {
+  try {
+    const j = JSON.stringify(FILES);
+    // big tracks stay for this session only rather than blowing the quota
+    if (j.length < 1.5e6) localStorage.setItem('copFiles', j);
+    else localStorage.removeItem('copFiles');
+  } catch (e) { localStorage.removeItem('copFiles'); }
+}
+async function addFiles(list) {
+  const note = document.getElementById('file-note');
+  for (const file of list) {
+    try {
+      if (file.size > 8e6) throw new Error('over 8 MB');
+      const fc = parseGeoFile(file.name, await file.text());
+      fc.features = fc.features.filter(f => f && f.geometry);
+      if (!fc.features.length) throw new Error('nothing mappable in it');
+      FILES.push({ name: file.name, fc });
+      saveFiles(); renderFiles();
+      const b = fcBounds(fc);
+      if (!b.isEmpty()) map.fitBounds(b, { padding: 80, maxZoom: 15 });
+    } catch (e) {
+      note.textContent = `(${file.name}: ${e.message})`;
+    }
+  }
+}
+document.getElementById('file-add').onclick = () =>
+  document.getElementById('file-input').click();
+document.getElementById('file-input').onchange = e => {
+  addFiles([...e.target.files]); e.target.value = '';
+};
+{ let t = null;
+  const isFile = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragover', e => {
+    if (!isFile(e)) return;
+    e.preventDefault();
+    document.body.classList.add('dropping');
+    clearTimeout(t);
+    t = setTimeout(() => document.body.classList.remove('dropping'), 300);
+  });
+  addEventListener('drop', e => {
+    if (!isFile(e)) return;
+    e.preventDefault();
+    document.body.classList.remove('dropping');
+    addFiles([...e.dataTransfer.files]);
+  });
+}
+map.on('load', () => {
+  map.addSource('userfiles', { type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'uf-fill', type: 'fill', source: 'userfiles',
+    filter: ['==', ['geometry-type'], 'Polygon'],
+    paint: { 'fill-color': '#bb9af7', 'fill-opacity': 0.12 } });
+  map.addLayer({ id: 'uf-line', type: 'line', source: 'userfiles',
+    filter: ['!=', ['geometry-type'], 'Point'],
+    paint: { 'line-color': '#bb9af7', 'line-width': 2, 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'uf-pt', type: 'circle', source: 'userfiles',
+    filter: ['==', ['geometry-type'], 'Point'],
+    paint: { 'circle-radius': 5, 'circle-color': '#bb9af7',
+      'circle-stroke-color': '#16161e', 'circle-stroke-width': 1.5 } });
+  for (const id of ['uf-fill', 'uf-line', 'uf-pt']) {
+    map.on('click', id, e => {
+      const p = e.features[0].properties || {};
+      const pop = document.createElement('div');   // textContent: file data is untrusted
+      const b = document.createElement('b');
+      b.textContent = p.name || p.title || 'feature';
+      pop.appendChild(b);
+      const d = String(p.description || p.desc || '').replace(/<[^>]*>/g, ' ').trim();
+      if (d) { const x = document.createElement('div'); x.textContent = d.slice(0, 300); pop.appendChild(x); }
+      new maplibregl.Popup({ offset: 8 }).setLngLat(e.lngLat).setDOMContent(pop).addTo(map);
+    });
+    map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
+  }
+  renderFiles();
+});
+
+// --- touch: forgiving taps --------------------------------------------------
+// A fingertip rarely lands on an 18 px glyph. When a tap misses every pin,
+// look a thumb's width around it and replay the click on the nearest one, so
+// each layer's own click handler runs exactly as if it had been hit.
+const TAP = { coarse: matchMedia('(pointer: coarse)').matches, r: 16,
+  pins: ['aircraft', 'esa', 'esa-clusters', 'fires', 'rfs', 'power', 'transit',
+    'closures', 'closures-sig', 'airq', 'quakes', 'webcams', 'alpr', 'infra',
+    'wind', 'uf-pt'],
+  areas: ['military-fill', 'military-line', 'military-label', 'uf-fill', 'uf-line'] };
+map.on('click', e => {
+  if (!TAP.coarse || e._retap) return;
+  // a tool waiting for a map click (zone placement, range/bearing) owns the tap
+  if (document.getElementById('zone-add').disabled ||
+      document.getElementById('zone-poly').disabled ||
+      document.getElementById('rb-btn').dataset.armed) return;
+  const live = ids => ids.filter(id => map.getLayer(id));
+  if (map.queryRenderedFeatures(e.point,
+      { layers: live([...TAP.pins, ...TAP.areas]) }).length) return;   // real hit
+  const { x, y } = e.point, r = TAP.r;
+  let best = null;
+  for (const f of map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]],
+      { layers: live(TAP.pins) })) {
+    if (f.geometry.type !== 'Point') continue;
+    const pt = map.project(f.geometry.coordinates);
+    const d = Math.hypot(pt.x - x, pt.y - y);
+    if (!best || d < best.d) best = { pt, d };
+  }
+  if (best) map.fire('click', { point: best.pt, lngLat: map.unproject(best.pt),
+    originalEvent: e.originalEvent, _retap: true });
+});
 
 // --- wind-flow particles -------------------------------------------------------
 // The windy.com party trick, built from our own data: /windfield serves a
@@ -3344,7 +3847,7 @@ document.getElementById('windy-pop').onclick = () => {
     `${Math.round(map.getZoom())}`, '_blank', 'noopener');
 };
 document.getElementById('tog-ac').onchange = e => {
-  for (const id of ['aircraft', 'ac-stems'])
+  for (const id of ['aircraft', 'ac-stems', 'ac-emerg'])
     map.setLayoutProperty(id, 'visibility', e.target.checked ? 'visible' : 'none');
 };
 document.getElementById('tog-radar').onchange = e =>

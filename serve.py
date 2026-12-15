@@ -105,6 +105,47 @@ TRUSTED_PROXY_PEERS = set(
     p.strip() for p in _cfg("TRUSTED_PROXY_PEERS", "127.0.0.1,::1").split(",")
     if p.strip())
 
+# Static files the page may load. EVERYTHING else in the app directory is
+# refused: the stdlib handler would otherwise serve whatever sits next to
+# serve.py -- including .env (API keys) and the source itself.
+STATIC_FILES = {"poc.html", "vt-style.json", "manifest.webmanifest",
+                "icon.svg", "icon-192.png", "icon-512.png"}
+# Optional Host allowlist (DNS-rebinding guard), comma-separated hostnames
+# without ports, e.g. "argus.lan,cop.lan,192.168.0.122,argus.example.com".
+# Unset = any Host accepted.
+ALLOWED_HOSTS = set(h.strip().lower() for h in
+                    _cfg("COP_ALLOWED_HOSTS", "").split(",") if h.strip())
+# Other origins allowed to call the API from a browser (host[:port]); the
+# page's own origin always may.
+ALLOWED_ORIGINS = set(h.strip().lower() for h in
+                      _cfg("COP_ALLOWED_ORIGINS", "").split(",") if h.strip())
+
+
+def static_allowed(path):
+    """True only for the handful of files the page itself needs."""
+    name = urllib.parse.unquote(urllib.parse.urlparse(path).path).lstrip("/")
+    return name in STATIC_FILES
+
+
+def request_allowed(headers):
+    """Refuse browser requests made by OTHER sites: a page elsewhere must not
+    be able to spend the metered proxies or read the feeds through a visitor
+    who can reach this server. Non-browser clients (curl, Prometheus, the
+    recorder) send neither header and pass."""
+    host = (headers.get("Host") or "").strip().lower()
+    if ALLOWED_HOSTS and host.rsplit(":", 1)[0].strip("[]") not in ALLOWED_HOSTS \
+            and host not in ALLOWED_HOSTS:
+        return False
+    origin = (headers.get("Origin") or "").strip().lower()
+    if origin:
+        o = urllib.parse.urlparse(origin).netloc
+        return bool(o) and (o == host or o in ALLOWED_ORIGINS)
+    # no Origin (plain GETs, <img>, <script>): fall back to fetch metadata;
+    # following a link here from elsewhere is a navigation and stays allowed
+    return not (headers.get("Sec-Fetch-Site") == "cross-site"
+                and headers.get("Sec-Fetch-Mode") != "navigate")
+
+
 _guard_lock = threading.Lock()
 _ratelimit = {}
 
@@ -253,7 +294,7 @@ def news_body():
 # (a browser can't) and bias results to the Canberra region. Results are
 # cached per query and upstream calls throttled to Nominatim's 1 req/s limit.
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
-GEOCODE_UA = "argus/0.11 (personal situational-awareness map)"
+GEOCODE_UA = "argus/0.12 (personal situational-awareness map)"
 # lon,lat,lon,lat box around the ACT — biases but doesn't hard-limit results
 GEOCODE_VIEWBOX = "148.6,-35.05,149.5,-35.65"
 GEOCODE_CACHE_SECONDS = 3600
@@ -1417,7 +1458,7 @@ def webcams_body():
     if time.time() - _webcams_cache["time"] > WEBCAMS_CACHE_SECONDS:
         req = urllib.request.Request(
             WEBCAMS_URL, headers={"x-windy-api-key": WINDY_KEY,
-                                  "User-Agent": "argus/0.11"})
+                                  "User-Agent": "argus/0.12"})
         with urllib.request.urlopen(req, timeout=15) as r:
             data = json.loads(r.read())
         feats = []
@@ -2182,7 +2223,16 @@ class Handler(SimpleHTTPRequestHandler):
             return True
         return False
 
+    def do_HEAD(self):
+        if not request_allowed(self.headers) or not static_allowed(self.path):
+            self.send_error(404, "not found")
+            return
+        super().do_HEAD()
+
     def do_GET(self):
+        if not request_allowed(self.headers):
+            self.send_error(403, "cross-site request refused")
+            return
         if self.path in ("/", "/index.html"):
             self.send_response(302)
             self.send_header("Location", "/poc.html")
@@ -2549,8 +2599,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-        else:
+        elif static_allowed(self.path):
             super().do_GET()
+        else:
+            self.send_error(404, "not found")
 
     def log_message(self, *args):
         pass  # keep the terminal quiet

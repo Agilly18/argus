@@ -165,5 +165,32 @@ check("quiet feeds not watched", m._watch_groups("rfs", b'{"features":[]}') == {
 m._watch_save(); m._watch["groups"].clear(); m._watch_load()
 check("last-seen persists across restart", "power/Evoenergy" in m._watch["groups"])
 
+
+print("static allowlist (the app dir also holds .env and the source):")
+for ok in ("/poc.html", "/poc.html?t=1", "/vt-style.json", "/manifest.webmanifest", "/icon-192.png"):
+    check("serves " + ok, m.static_allowed(ok))
+for bad in ("/.env", "/serve.py", "/%2eenv", "/history.db", "/poc.html.bak-20260927-100704",
+            "/./.env", "/../.env", "/app/.env", "//.env", "/README.md", "/", "/.git/config"):
+    check("refuses " + bad, not m.static_allowed(bad))
+
+print("cross-site refusal:")
+H = lambda **k: {a.replace("_", "-"): b for a, b in k.items()}
+check("no headers (curl, recorder) ok", m.request_allowed(H(Host="argus.lan:8899")))
+check("same-origin fetch ok", m.request_allowed(H(Host="argus.lan:8899", Origin="http://argus.lan:8899")))
+check("tunnel: https origin == host ok", m.request_allowed(H(Host="argus.example.com", Origin="https://argus.example.com")))
+check("other origin refused", not m.request_allowed(H(Host="argus.lan:8899", Origin="https://evil.example")))
+check("same host, other port refused", not m.request_allowed(H(Host="argus.lan:8899", Origin="http://argus.lan:3000")))
+check("null origin refused", not m.request_allowed(H(Host="argus.lan:8899", Origin="null")))
+check("cross-site <img> refused", not m.request_allowed(H(Host="argus.lan:8899", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="no-cors")))
+check("cross-site link navigation ok", m.request_allowed(H(Host="argus.lan:8899", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="navigate")))
+m.ALLOWED_ORIGINS = {"mission.lan:8901"}
+check("allowlisted origin ok", m.request_allowed(H(Host="argus.lan:8899", Origin="http://mission.lan:8901")))
+m.ALLOWED_ORIGINS = set()
+m.ALLOWED_HOSTS = {"argus.lan", "192.168.0.122"}
+check("host allowlist: listed name ok", m.request_allowed(H(Host="argus.lan:8899")))
+check("host allowlist: listed IP ok", m.request_allowed(H(Host="192.168.0.122:8899")))
+check("host allowlist: rebinding name refused", not m.request_allowed(H(Host="attacker.example:8899")))
+m.ALLOWED_HOSTS = set()
+
 print("\n%d failed" % len(fails))
 sys.exit(1 if fails else 0)
